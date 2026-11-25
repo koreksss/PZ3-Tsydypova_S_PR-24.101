@@ -26,6 +26,7 @@ namespace ПР3_Цыдыпова_С_ПР_24._101
             InitializeComponent();
             FrmMain.Navigate(new Autho());
         }
+
         private void btnBack_Click(object sender, RoutedEventArgs e)
         {
             if (FrmMain.CanGoBack)

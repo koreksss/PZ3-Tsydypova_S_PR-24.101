@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<edmx:Edmx Version="3.0" xmlns:edmx="http://schemas.microsoft.com/ado/2009/11/edmx">
+ <!-- EF Designer content (DO NOT EDIT MANUALLY BELOW HERE) -->
+  <edmx:Designer xmlns="http://schemas.microsoft.com/ado/2009/11/edmx">
+    <!-- Diagram content (shape and connector positions) -->
+    <edmx:Diagrams>
+      <Diagram DiagramId="b3ba3352d2094d45924ec919fa1de6f8" Name="Diagram1" ZoomLevel="73">
+        <EntityTypeShape EntityType="HousingManagementDBModel.Apartments" Width="1.5" PointX="5.25" PointY="4.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.Employees" Width="1.5" PointX="5.25" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.Houses" Width="1.5" PointX="3.125" PointY="5.375" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.Payments" Width="1.5" PointX="5.25" PointY="7.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.RepairRequests" Width="1.5" PointX="8.25" PointY="4.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.RepairWorks" Width="1.5" PointX="10.5" PointY="0.75" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.Residents" Width="1.5" PointX="7.875" PointY="0.625" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.Roles" Width="1.5" PointX="3.125" PointY="3.5" IsExpanded="true" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.Users" Width="1.5" PointX="3.125" PointY="0.75" IsExpanded="true" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_Apartments_Houses" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_Payments_Apartments" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_Residents_Apartments" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_Employees_Users" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_RepairRequests_Employees" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_RepairWorks_Employees" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_RepairRequests_Residents" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_RepairWorks_RepairRequests" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_Residents_Users" ManuallyRouted="false" />
+        <AssociationConnector Association="HousingManagementDBModel.FK_Users_Roles" ManuallyRouted="false" />
+        <EntityTypeShape EntityType="HousingManagementDBModel.LoginHistory" Width="1.5" PointX="0.75" PointY="0.75" />
+      </Diagram>
+    </edmx:Diagrams>
+  </edmx:Designer>
+</edmx:Edmx>

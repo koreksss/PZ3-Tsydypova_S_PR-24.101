@@ -20,9 +20,23 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
     /// </summary>
     public partial class Client : Page
     {
+        public Users CurrentUser { get; private set; }
+        public string CurrentRole { get; private set; }
+
+        // Гость
         public Client()
         {
             InitializeComponent();
+            CurrentRole = "Guest";
+        }
+
+        // Пользователь
+        public Client(Users user, string role)
+        {
+            InitializeComponent();
+
+            CurrentUser = user;
+            CurrentRole = role;
         }
     }
 }
