@@ -5,17 +5,48 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ПР3_Цыдыпова_С_ПР_24._101"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800" Icon="/Resources/icon.ico">
+        Title="MainWindow"
+        Height="450"
+        Width="800"
+        Icon="/Resources/icon.ico">
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="60"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
+        <!-- Общая верхняя панель -->
         <Grid Grid.Row="0" Background="LightSkyBlue">
-            <Button x:Name="btnBack" HorizontalAlignment="Right" Content="Назад" Click="btnBack_Click"/>
-            <Image Width="45" Height="45" HorizontalAlignment="Left" Margin="5" Source="/Resources/logo.png"/>
+
+            <Image Width="45"
+                   Height="45"
+                   HorizontalAlignment="Left"
+                   Margin="5"
+                   Source="/Resources/logo.png"/>
+
+            <TextBlock x:Name="txtPageTitle"
+                       Text="Личный кабинет"
+                       FontSize="22"
+                       FontWeight="SemiBold"
+                       Foreground="White"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center"
+                       Visibility="Collapsed"/>
+
+            <Button x:Name="btnBack"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Width="100"
+                Height="35"
+                Margin="0,0,5,0"
+                Content="Назад"
+                Click="btnBack_Click"/>
         </Grid>
-        <Frame x:Name="FrmMain" Grid.Row="1" NavigationUIVisibility="Hidden" ContentRendered="FrmMain_ContentRendered"/>
+
+        <Frame x:Name="FrmMain"
+               Grid.Row="1"
+               NavigationUIVisibility="Hidden"
+               ContentRendered="FrmMain_ContentRendered"/>
     </Grid>
 </Window>
