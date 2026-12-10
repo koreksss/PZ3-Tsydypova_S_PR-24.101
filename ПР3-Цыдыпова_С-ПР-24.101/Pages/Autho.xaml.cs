@@ -2,7 +2,6 @@
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Navigation;
 using System.Windows.Threading;
 using ПР3_Цыдыпова_С_ПР_24._101.Services;
 
@@ -12,15 +11,17 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
     {
         private int failedAttempts = 0;
         private int lockoutCount = 0;
-        private DispatcherTimer lockoutTimer;
         private int remainingSeconds;
+        private DispatcherTimer lockoutTimer;
 
         public Autho()
         {
             InitializeComponent();
 
-            lockoutTimer = new DispatcherTimer();
-            lockoutTimer.Interval = TimeSpan.FromSeconds(1);
+            lockoutTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
             lockoutTimer.Tick += LockoutTimer_Tick;
         }
 
@@ -28,14 +29,11 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
         private bool IsWorkingTime()
         {
             TimeSpan now = DateTime.Now.TimeOfDay;
-
-            TimeSpan startTime = new TimeSpan(10, 0, 0);
-            TimeSpan endTime = new TimeSpan(19, 0, 0);
-
-            return now >= startTime && now <= endTime;
+            return now >= TimeSpan.FromHours(10) &&
+                   now <= TimeSpan.FromHours(19);
         }
 
-        // Показ пароля
+        // Показ и скрытие пароля
         private void chkShowPassword_Checked(object sender, RoutedEventArgs e)
         {
             txtbPasswordVisible.Text = pswbPassword.Password;
@@ -43,7 +41,6 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
             txtbPasswordVisible.Visibility = Visibility.Visible;
         }
 
-        // Скрытие пароля
         private void chkShowPassword_Unchecked(object sender, RoutedEventArgs e)
         {
             pswbPassword.Password = txtbPasswordVisible.Text;
@@ -56,9 +53,7 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
         {
             if (!IsWorkingTime())
             {
-                MessageBox.Show(
-                    "Доступ запрещен. Рабочее время системы: с 10:00 до 19:00"
-                );
+                MessageBox.Show("Доступ запрещен. Рабочее время системы: с 10:00 до 19:00");
                 return;
             }
 
@@ -73,35 +68,31 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
             txtbCaptcha.Visibility = Visibility.Visible;
             btnRefreshCaptcha.Visibility = Visibility.Visible;
 
-            string captchaText = CaptchaGenerator.GenerateCaptchaText(6);
-
-            txtBlockCaptchaText.Text = captchaText;
+            txtBlockCaptchaText.Text = CaptchaGenerator.GenerateCaptchaText(6);
             txtBlockCaptchaText.TextDecorations = TextDecorations.Strikethrough;
         }
 
-        // Обновление CAPTCHA
         private void btnRefreshCaptcha_Click(object sender, RoutedEventArgs e)
         {
             GenerateCaptcha();
             txtbCaptcha.Clear();
         }
 
-        // Запись попытки входа в историю
+        // Запись попытки входа
         private void SaveLoginAttempt(string login, bool isSuccess, string failReason)
         {
             try
             {
                 using (var db = new HousingManagementDBEntities())
                 {
-                    var attempt = new LoginHistory
+                    db.LoginHistory.Add(new LoginHistory
                     {
                         UserLogin = login,
                         AttemptTime = DateTime.Now,
                         IsSuccess = isSuccess,
                         FailReason = failReason
-                    };
+                    });
 
-                    db.LoginHistory.Add(attempt);
                     db.SaveChanges();
                 }
             }
@@ -116,66 +107,50 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
         {
             failedAttempts++;
 
-            if (failedAttempts == 1)
-            {
-                MessageBox.Show("Вы ввели логин или пароль неверно!");
-
-                GenerateCaptcha();
-
-                txtBlockAttempts.Text = "Осталось попыток: 2";
-                txtBlockAttempts.Visibility = Visibility.Visible;
-            }
-            else if (failedAttempts == 2)
+            if (failedAttempts < 3)
             {
                 MessageBox.Show("Вы ввели данные неверно!");
-
                 GenerateCaptcha();
-                txtbCaptcha.Clear();
 
-                txtBlockAttempts.Text = "Осталось попыток: 1";
+                txtBlockAttempts.Text = "Осталось попыток: " + (3 - failedAttempts);
                 txtBlockAttempts.Visibility = Visibility.Visible;
+
+                if (failedAttempts == 2)
+                    txtbCaptcha.Clear();
             }
-            else if (failedAttempts >= 3)
+            else
             {
                 MessageBox.Show("Превышено количество попыток входа!");
-
                 StartLockout();
             }
         }
 
-        // Запуск нарастающей блокировки
+        // Запуск блокировки
         private void StartLockout()
         {
             lockoutCount++;
+            remainingSeconds = lockoutCount == 1 ? 30 :
+                               lockoutCount == 2 ? 60 : 180;
 
-            if (lockoutCount == 1)
-            {
-                remainingSeconds = 30;
-            }
-            else if (lockoutCount == 2)
-            {
-                remainingSeconds = 60;
-            }
-            else
-            {
-                remainingSeconds = 180;
-            }
-
-            txtbLogin.IsEnabled = false;
-            pswbPassword.IsEnabled = false;
-            txtbPasswordVisible.IsEnabled = false;
-            chkShowPassword.IsEnabled = false;
-            txtbCaptcha.IsEnabled = false;
-            btnEnter.IsEnabled = false;
-            btnRefreshCaptcha.IsEnabled = false;
+            SetLoginControlsEnabled(false);
 
             txtBlockTimer.Text =
-                "Превышено число попыток. Повторный ввод доступен через: "
-                + remainingSeconds + " сек.";
-
+                $"Превышено число попыток. Повторный ввод доступен через: {remainingSeconds} сек.";
             txtBlockTimer.Visibility = Visibility.Visible;
 
             lockoutTimer.Start();
+        }
+
+        // Включение и отключение элементов авторизации
+        private void SetLoginControlsEnabled(bool enabled)
+        {
+            txtbLogin.IsEnabled = enabled;
+            pswbPassword.IsEnabled = enabled;
+            txtbPasswordVisible.IsEnabled = enabled;
+            chkShowPassword.IsEnabled = enabled;
+            txtbCaptcha.IsEnabled = enabled;
+            btnEnter.IsEnabled = enabled;
+            btnRefreshCaptcha.IsEnabled = enabled;
         }
 
         // Обратный отсчёт блокировки
@@ -187,25 +162,13 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
             {
                 txtBlockTimer.Text =
                     $"Превышено число попыток. Повторный ввод доступен через: {remainingSeconds} сек.";
+                return;
             }
-            else
-            {
-                lockoutTimer.Stop();
 
-                txtBlockTimer.Visibility = Visibility.Collapsed;
-
-                txtbLogin.IsEnabled = true;
-                pswbPassword.IsEnabled = true;
-                txtbPasswordVisible.IsEnabled = true;
-                chkShowPassword.IsEnabled = true;
-                txtbCaptcha.IsEnabled = true;
-                btnEnter.IsEnabled = true;
-                btnRefreshCaptcha.IsEnabled = true;
-
-                failedAttempts = 0;
-
-                ResetCaptcha();
-            }
+            lockoutTimer.Stop();
+            txtBlockTimer.Visibility = Visibility.Collapsed;
+            SetLoginControlsEnabled(true);
+            ResetCaptcha();
         }
 
         // Сброс CAPTCHA
@@ -228,7 +191,6 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
         private void btnEnter_Click(object sender, RoutedEventArgs e)
         {
             string login = txtbLogin.Text.Trim();
-
             string password = chkShowPassword.IsChecked == true
                 ? txtbPasswordVisible.Text
                 : pswbPassword.Password;
@@ -240,12 +202,10 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
                 return;
             }
 
-            // Проверка CAPTCHA
             if (failedAttempts > 0 &&
                 txtbCaptcha.Text.Trim() != txtBlockCaptchaText.Text)
             {
                 SaveLoginAttempt(login, false, "Неверная CAPTCHA");
-
                 RegisterFailedAttempt();
                 txtbCaptcha.Clear();
                 return;
@@ -258,47 +218,29 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
                     string passwordHash = Hash.HashPassword(password);
 
                     var user = db.Users.FirstOrDefault(x =>
-                        x.Login == login &&
-                        x.PasswordHash == passwordHash);
+                        x.Login == login && x.PasswordHash == passwordHash);
 
-                    if (user != null)
+                    if (user == null)
                     {
-                        // Проверка рабочего времени
-                        if (!IsWorkingTime())
-                        {
-                            SaveLoginAttempt(
-                                login,
-                                false,
-                                "Попытка входа в нерабочее время"
-                            );
-
-                            MessageBox.Show(
-                                "Доступ запрещен. Рабочее время системы: с 10:00 до 19:00"
-                            );
-
-                            return;
-                        }
-
-                        // Успешная авторизация
-                        SaveLoginAttempt(login, true, null);
-
-                        string role = user.Roles.RoleName;
-
-                        MessageBox.Show("Вы вошли под: " + role);
-
-                        LoadPage(role, user);
-                    }
-                    else
-                    {
-                        SaveLoginAttempt(
-                            login,
-                            false,
-                            "Неверный логин или пароль"
-                        );
-
+                        SaveLoginAttempt(login, false, "Неверный логин или пароль");
                         RegisterFailedAttempt();
                         txtbCaptcha.Clear();
+                        return;
                     }
+
+                    if (!IsWorkingTime())
+                    {
+                        SaveLoginAttempt(login, false, "Попытка входа в нерабочее время");
+                        MessageBox.Show("Доступ запрещен. Рабочее время системы: с 10:00 до 19:00");
+                        return;
+                    }
+
+                    SaveLoginAttempt(login, true, null);
+
+                    string role = user.Roles.RoleName;
+                    MessageBox.Show("Вы вошли под: " + role);
+
+                    LoadPage(role, user);
                 }
             }
             catch (Exception ex)
@@ -311,7 +253,6 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
         private void LoadPage(string role, Users user)
         {
             ResetCaptcha();
-
             NavigationService.Navigate(new Client(user, role));
         }
     }

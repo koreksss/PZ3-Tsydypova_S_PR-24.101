@@ -15,20 +15,11 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
         private DispatcherTimer _timer;
 
         // Конструктор для гостя
-        public Client()
+        public Client() : this(null, "Guest")
         {
-            InitializeComponent();
-
-            CurrentRole = "Guest";
-
-            txtFullName.Text = "Не авторизован";
-            txtRole.Text = "Гость";
-
-            UpdateGreeting();
-            InitializeTimer();
         }
 
-        // Конструктор для авторизованного пользователя
+        // Конструктор для пользователя
         public Client(Users user, string role)
         {
             InitializeComponent();
@@ -36,132 +27,102 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
             CurrentUser = user;
             CurrentRole = role;
 
-            LoadUserInfo();
+            if (CurrentUser == null)
+            {
+                txtFullName.Text = "Не авторизован";
+                txtRole.Text = "Гость";
+            }
+            else
+            {
+                LoadUserInfo();
+                txtRole.Text = CurrentRole;
+            }
+
+            UpdateGreeting();
             InitializeTimer();
         }
 
-        // Получение информации о пользователе
+        // Сборка ФИО
+        private string FormatFullName(string lastName, string firstName, string middleName)
+        {
+            return string.Join(" ", new[] { lastName, firstName, middleName }
+                .Where(s => !string.IsNullOrWhiteSpace(s)));
+        }
+
+        // Загрузка информации о пользователе
         private void LoadUserInfo()
         {
             try
             {
                 using (var db = new HousingManagementDBEntities())
                 {
-                    string fullName = "";
-
-                    // Поиск пользователя среди жителей
                     var resident = db.Residents.FirstOrDefault(
-                        x => x.UserID == CurrentUser.UserID
-                    );
+                        x => x.UserID == CurrentUser.UserID);
 
-                    if (resident != null)
-                    {
-                        fullName = string.Join(" ", new[]
-                        {
-                            resident.LastName,
-                            resident.FirstName,
-                            resident.MiddleName
-                        }.Where(s => !string.IsNullOrWhiteSpace(s)));
-                    }
-                    else
-                    {
-                        // Поиск пользователя среди сотрудников
-                        var employee = db.Employees.FirstOrDefault(
-                            x => x.UserID == CurrentUser.UserID
-                        );
+                    var employee = resident == null
+                        ? db.Employees.FirstOrDefault(x => x.UserID == CurrentUser.UserID)
+                        : null;
 
-                        if (employee != null)
-                        {
-                            fullName = string.Join(" ", new[]
-                            {
-                                employee.LastName,
-                                employee.FirstName,
-                                employee.MiddleName
-                            }.Where(s => !string.IsNullOrWhiteSpace(s)));
-                        }
-                    }
+                    string fullName = resident != null
+                        ? FormatFullName(resident.LastName, resident.FirstName, resident.MiddleName)
+                        : employee != null
+                            ? FormatFullName(employee.LastName, employee.FirstName, employee.MiddleName)
+                            : "";
 
                     txtFullName.Text = string.IsNullOrWhiteSpace(fullName)
                         ? "Данные не найдены"
                         : fullName;
                 }
-
-                txtRole.Text = CurrentRole;
-
-                UpdateGreeting();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(
-                    "Ошибка загрузки информации о пользователе:\n\n" + ex.ToString()
-                );
+                MessageBox.Show("Ошибка загрузки информации о пользователе:\n" + ex.Message);
             }
         }
 
-        // Определение приветствия по времени суток
+        // Определение приветствия
         private string GetGreeting()
         {
             TimeSpan now = DateTime.Now.TimeOfDay;
 
-            TimeSpan morningStart = new TimeSpan(10, 0, 0);
-            TimeSpan dayStart = new TimeSpan(12, 1, 0);
-            TimeSpan eveningStart = new TimeSpan(17, 1, 0);
-            TimeSpan workingEnd = new TimeSpan(19, 0, 0);
+            if (now < new TimeSpan(10, 0, 0) || now > new TimeSpan(19, 0, 0))
+                return "Здравствуйте";
 
-            if (now >= morningStart && now < dayStart)
-            {
+            if (now <= new TimeSpan(12, 0, 59))
                 return "Доброе утро";
-            }
-            else if (now >= dayStart && now < eveningStart)
-            {
-                return "Добрый день";
-            }
-            else if (now >= eveningStart && now <= workingEnd)
-            {
-                return "Добрый вечер";
-            }
 
-            return "Здравствуйте";
+            if (now <= new TimeSpan(17, 0, 59))
+                return "Добрый день";
+
+            return "Добрый вечер";
         }
 
         // Обновление приветствия
         private void UpdateGreeting()
         {
-            string greeting = GetGreeting();
-
-            if (CurrentUser == null)
-            {
-                txtGreeting.Text = greeting + ", гость!";
-            }
-            else
-            {
-                string fullName = txtFullName.Text;
-                txtGreeting.Text = greeting + ", " + fullName + "!";
-            }
+            string name = CurrentUser == null ? "гость" : txtFullName.Text;
+            txtGreeting.Text = $"{GetGreeting()}, {name}!";
         }
 
-        // Создание и запуск таймера
+        // Запуск таймера
         private void InitializeTimer()
         {
-            _timer = new DispatcherTimer();
-            _timer.Interval = TimeSpan.FromSeconds(1);
-            _timer.Tick += Timer_Tick;
+            _timer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
 
+            _timer.Tick += Timer_Tick;
             UpdateTime();
             _timer.Start();
 
             Unloaded += Client_Unloaded;
         }
 
-        // Выполнение действий каждую секунду
+        // Обновление страницы каждую секунду
         private void Timer_Tick(object sender, EventArgs e)
         {
-            DateTime currentTime = DateTime.Now;
-
-            // Проверка окончания рабочего дня
-            TimeSpan sessionEnd = new TimeSpan(19, 0, 1);
-
-            if (currentTime.TimeOfDay >= sessionEnd)
+            if (DateTime.Now.TimeOfDay >= new TimeSpan(19, 0, 1))
             {
                 EndSession();
                 return;
@@ -171,54 +132,38 @@ namespace ПР3_Цыдыпова_С_ПР_24._101.Pages
             UpdateGreeting();
         }
 
-        // Обновление часов и обратного отсчёта
+        // Часы и обратный отсчёт
         private void UpdateTime()
         {
-            DateTime currentTime = DateTime.Now;
+            DateTime now = DateTime.Now;
+            txtClock.Text = now.ToString("HH:mm:ss");
 
-            // Текущее время
-            txtClock.Text = currentTime.ToString("HH:mm:ss");
-
-            // Время до окончания рабочего дня
-            TimeSpan workingEnd = new TimeSpan(19, 0, 0);
-            TimeSpan remaining = workingEnd - currentTime.TimeOfDay;
-
-            if (remaining < TimeSpan.Zero)
-            {
-                remaining = TimeSpan.Zero;
-            }
-
-            txtCountdown.Text = remaining.ToString(@"hh\:mm\:ss");
+            TimeSpan remaining = new TimeSpan(19, 0, 0) - now.TimeOfDay;
+            txtCountdown.Text = (remaining < TimeSpan.Zero
+                ? TimeSpan.Zero
+                : remaining).ToString(@"hh\:mm\:ss");
         }
 
-        // Автоматическое завершение сеанса
+        // Завершение сеанса
         private void EndSession()
         {
-            if (_timer != null)
-            {
-                _timer.Stop();
-            }
+            _timer.Stop();
 
             if (NavigationService != null)
             {
                 NavigationService.Navigate(new Autho());
-
                 MessageBox.Show(
                     "Рабочий день окончен. Сеанс завершен",
                     "Завершение сеанса",
                     MessageBoxButton.OK,
-                    MessageBoxImage.Information
-                );
+                    MessageBoxImage.Information);
             }
         }
 
         // Остановка таймера при уходе со страницы
         private void Client_Unloaded(object sender, RoutedEventArgs e)
         {
-            if (_timer != null)
-            {
-                _timer.Stop();
-            }
+            _timer.Stop();
         }
     }
 }
